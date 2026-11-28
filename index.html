@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>FighterNest</title>
+<style>
+:root{--bg:#090d18;--panel:#141d31;--gold:#ffd45a;--cyan:#55e6ff;--red:#ff5874;--green:#65f0a4}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#24375d,#090d18 65%);color:#f5f7ff;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+button,select{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#ffcb4a,#ff8d4a);color:#171322;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #8d4a29}button:disabled{opacity:.4;cursor:not-allowed}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid #ffffff20;background:#080d19cc}
+.logo{font-size:clamp(22px,4vw,32px);font-weight:1000;letter-spacing:2px;color:var(--gold);text-shadow:0 0 18px #ffb52b66}
+.stats{display:flex;gap:14px;font-weight:800;color:#ffe7a0}.wrap{max-width:1100px;margin:auto;padding:18px}
+.panel{background:linear-gradient(145deg,#18243cdd,#10182add);border:1px solid #ffffff20;border-radius:18px;padding:16px;box-shadow:0 12px 35px #0006}
+h1,h2,h3{margin:5px 0 12px}.muted{color:#aab7d3}.hidden{display:none!important}
+#rotate{position:fixed;inset:0;background:#080d19;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px}
+.rotate-card{max-width:440px}.phone{font-size:64px;animation:tilt 1.5s infinite alternate}@keyframes tilt{to{transform:rotate(90deg)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.char{background:#202d47;border:1px solid #ffffff22;border-radius:14px;padding:12px;cursor:pointer;text-align:center;min-height:128px}
+.char.selected{outline:3px solid var(--gold);background:#35445f}.avatar{font-size:38px;display:block;margin-bottom:5px}.char small{color:#b7c7e8}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+select{background:#202d47;color:white;border:1px solid #ffffff33;padding:10px;border-radius:10px}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.fighter{background:#1a2741;border-radius:15px;padding:12px;text-align:center;border:1px solid #ffffff22}
+.fighter .big{font-size:clamp(45px,8vw,75px)}.bar{height:13px;background:#3c2337;border-radius:20px;overflow:hidden;margin:6px 0}.fill{height:100%;width:100%;background:linear-gradient(90deg,#ff466b,#ff9b60);transition:width .25s}
+.power{height:9px;background:#243c4b;border-radius:20px;overflow:hidden}.power>div{height:100%;background:linear-gradient(90deg,#44d9ff,#b1fffb);width:0%}
+.vs{text-align:center;font-size:26px;font-weight:1000;color:var(--gold)}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.actions button{padding:14px 4px}
+#log{min-height:44px;color:#d8e6ff;margin-top:12px;background:#0c1424;border-radius:12px;padding:10px}
+#cutscene{position:fixed;inset:0;background:#050914ee;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+.cutbox{max-width:650px;width:100%;text-align:center;border:2px solid var(--gold);background:linear-gradient(145deg,#283653,#11182a);border-radius:22px;padding:25px}
+.cutbox .big{font-size:76px}.cutbox p{font-size:20px;color:#ffe7a0}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+footer{text-align:center;color:#8392b0;padding:22px;font-size:12px}
+@media(max-width:650px){.wrap{padding:10px}.arena{gap:6px}.fighter{padding:8px}.actions{grid-template-columns:repeat(2,1fr)}.stats{gap:7px;font-size:13px}.shop{grid-template-columns:1fr}}
+@media(orientation:portrait) and (max-width:900px){body.game-active{overflow:auto}}
+</style>
+</head>
+<body>
+<div id="rotate">
+ <div class="rotate-card panel"><div class="phone">📱</div><h1>Welcome to <span style="color:#ffd45a">FIGHTERNEST</span></h1>
+ <p class="muted">For the best arena view, rotate your phone to landscape mode.</p>
+ <button onclick="dismissRotate()">Continue anyway</button></div>
+</div>
+<header><div class="logo">⚡ FIGHTERNEST</div><div class="stats"><span>🗝️ <b id="keys">0</b></span><span>🪙 <b id="coins">0</b></span></div></header>
+<main class="wrap">
+<section id="selectScreen" class="panel">
+ <h1>Choose your fighters</h1><p class="muted">Pick your champion and CPU opponent. Every fighter has a special move.</p>
+ <div class="controls"><label>Difficulty <select id="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label></div>
+ <h3>Your fighter</h3><div id="playerGrid" class="grid"></div>
+ <h3 style="margin-top:18px">CPU fighter</h3><div id="cpuGrid" class="grid"></div>
+ <div class="controls"><button onclick="startGame()">START FIGHT ▶</button><span class="muted" id="pickMsg">Select both fighters to begin.</span></div>
+</section>
+<section id="gameScreen" class="hidden">
+ <div class="panel">
+  <div class="arena">
+   <div class="fighter"><h3 id="pName">Player</h3><div class="big" id="pAvatar">🥋</div><div class="bar"><div id="pHealth" class="fill"></div></div><small>HEALTH <span id="pHp">100</span></small><div class="power"><div id="pPower"></div></div><small>SUPER METER</small></div>
+   <div class="vs">VS</div>
+   <div class="fighter"><h3 id="cName">CPU</h3><div class="big" id="cAvatar">🤖</div><div class="bar"><div id="cHealth" class="fill"></div></div><small>HEALTH <span id="cHp">100</span></small><div class="power"><div id="cPower"></div></div><small>SUPER METER</small></div>
+  </div>
+  <div id="log">The arena is ready. Choose your move!</div>
+  <div class="actions" style="margin-top:12px">
+   <button onclick="move('kick')">🦶 KICK</button><button onclick="move('punch')">👊 PUNCH</button><button onclick="move('grab')">🤝 GRAB</button><button id="superBtn" onclick="move('super')" disabled>✨ SUPER</button>
+  </div>
+  <div class="controls"><button onclick="backToSelect()">CHANGE FIGHTERS</button><button onclick="openChest()">OPEN CHEST (10 🗝️)</button></div>
+ </div>
+ <div class="shop">
+  <div class="panel"><h3>🧰 Fighter upgrade</h3><p class="muted">Spend 100 coins to permanently add +5 starting health (prototype save lasts while page stays open).</p><button onclick="upgrade()">UPGRADE · 100 🪙</button></div>
+  <div class="panel"><h3>🎁 Chest</h3><p class="muted">Win a fight to earn one key. 10 keys open a chest for coins.</p><button onclick="openChest()">OPEN · 10 🗝️</button></div>
+ </div>
+</section>
+</main>
+<div id="cutscene" class="hidden"><div class="cutbox"><div class="big" id="cutAvatar">✨</div><h2 id="cutTitle">SUPER MOVE!</h2><p id="cutLine"></p><button onclick="closeCutscene()">BACK TO ARENA</button></div></div>
+<footer>FighterNest is a playful, fictional parody fighting game. Characters and moves are exaggerated for comedy; no real fighting techniques are shown.</footer>
+<script>
+const fighters=[
+ {id:'mbapu',name:'M. Bapu',nick:'The Peace Legend',emoji:'🧓',clothes:'White dhoti & round glasses',grab:'Peaceful spinning hug',super:'Ahimsa Aura',line:'“Jiss raaste par ja rahe ho, beta… soch samajh kar jao!”',power:18},
+ {id:'modi',name:'N. Modi',nick:'The Speech Spinner',emoji:'🧔🏻',clothes:'Kurta, jacket & glasses',grab:'Mic-drop handshake',super:'Mann Ki Baat Blast',line:'“Mitron, ab aayega ek zabardast twist!”',power:14},
+ {id:'meloni',name:'G. Meloni',nick:'The Style Strategist',emoji:'👩🏻',clothes:'Formal blazer',grab:'Diplomatic twirl',super:'Global Glamour',line:'“Ciao! Arena ka style level ab badhega!”',power:13},
+ {id:'shah',name:'A. Shah',nick:'The Chess Master',emoji:'👨🏻‍💼',clothes:'White kurta & vest',grab:'Checkmate clasp',super:'Master Plan',line:'“Meri chaal samajhna itna aasaan nahi!”',power:14},
+ {id:'rahul',name:'R. Gandhi',nick:'The Yatra Walker',emoji:'🧔🏽',clothes:'White T-shirt & trousers',grab:'Long-march shoulder tap',super:'Yatra Express',line:'“Main rukne wala nahi… bas ek aur round!”',power:12},
+ {id:'cena',name:'J. Cena',nick:'The Invisible Champ',emoji:'💪🏻',clothes:'Cap, wristbands & sportswear',grab:'Now-You-See-Me spin',super:'You Can’t See This',line:'“Are you ready? Because the crowd is!”',power:15},
+ {id:'joe',name:'Joe Jonas',nick:'The Stage Star',emoji:'🎤',clothes:'Concert jacket',grab:'Encore spin',super:'Rockstar Encore',line:'“One more song… and one more win!”',power:13},
+ {id:'nick',name:'Nick Jonas',nick:'The Note Ninja',emoji:'🎸',clothes:'Smart casual jacket',grab:'Guitar-pick twirl',super:'High Note',line:'“That was a high note… and a higher score!”',power:13},
+ {id:'kevin',name:'Kevin Jonas',nick:'The Guitar Hero',emoji:'🎸',clothes:'Casual shirt & guitar strap',grab:'Band-brother bounce',super:'Brotherhood Beat',line:'“Family band, full power!”',power:13},
+ {id:'virat',name:'V. Kohli',nick:'The Chase King',emoji:'🏏',clothes:'Cricket jersey',grab:'Victory-lap spin',super:'Cover Drive Comet',line:'“Game finish? I only know winning finishes!”',power:16},
+ {id:'dhoni',name:'M. Dhoni',nick:'The Captain Cool',emoji:'🧢',clothes:'Yellow cricket jersey',grab:'Captain’s calm turn',super:' Helicopter Whirl',line:'“Process simple hai. Result scoreboard par hai.”',power:16},
+ {id:'mamta',name:'M. Banerjee',nick:'The Street-Poet Spark',emoji:'👩🏻',clothes:'White saree & slippers',grab:'Quick-step swirl',super:'Poetry Parade',line:'“Khela hobe… par pehle ek funny pose!”',power:14},
+ {id:'chai',name:'Chai Commander',nick:'The Tea Titan',emoji:'☕',clothes:'Apron & scarf',grab:'Cup-and-saucer shuffle',super:'Masala Meteor',line:'“Ek cup chai, aur comeback taiyaar!”',power:17},
+ {id:'prof',name:'Professor Pixel',nick:'The Brain Boss',emoji:'🧑🏻‍🏫',clothes:'Blazer & spectacles',grab:'Bookmark boomerang',super:'Pop Quiz Power',line:'“Surprise test: who is the champion?”',power:15},
+ {id:'dj',name:'DJ Thunder',nick:'The Beat Breaker',emoji:'🎧',clothes:'Neon hoodie',grab:'Bass-drop bounce',super:'Mega Bass Drop',line:'“Volume up, worries down!”',power:15}
+];
+let pPick='mbapu',cPick='virat',pHp=100,cHp=100,pMeter=0,cMeter=0,keys=0,coins=0,upgradeLevel=0,turn=0,ended=false;
+const $=id=>document.getElementById(id);
+function dismissRotate(){$('rotate').classList.add('hidden')}
+function card(f,side){return `<div class="char ${((side==='p'?pPick:cPick)===f.id)?'selected':''}" onclick="pick('${side}','${f.id}')"><span class="avatar">${f.emoji}</span><b>${f.name}</b><br><small>${f.nick}</small></div>`}
+function renderPicks(){$('playerGrid').innerHTML=fighters.map(f=>card(f,'p')).join('');$('cpuGrid').innerHTML=fighters.map(f=>card(f,'c')).join('')}
+function pick(side,id){if(side==='p')pPick=id;else cPick=id;renderPicks()}
+function fighter(id){return fighters.find(f=>f.id===id)}
+function startGame(){if(pPick===cPick){$('pickMsg').textContent='Choose two different fighters for this match.';return}pHp=Math.min(100+upgradeLevel*5,125);cHp=100;pMeter=0;cMeter=0;turn=0;ended=false;$('selectScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');$('pName').textContent=fighter(pPick).name;$('cName').textContent=fighter(cPick).name;$('pAvatar').textContent=fighter(pPick).emoji;$('cAvatar').textContent=fighter(cPick).emoji;update();say('Fight! Choose your first move.')}
+function update(){$('pHp').textContent=pHp;$('cHp').textContent=cHp;$('pHealth').style.width=pHp+'%';$('cHealth').style.width=cHp+'%';$('pPower').style.width=pMeter+'%';$('cPower').style.width=cMeter+'%';$('superBtn').disabled=pMeter<100||ended}
+function say(t){$('log').textContent=t}
+function damageMeter(d){return Math.min(100,d)}
+function move(kind){if(ended)return;let p=fighter(pPick),c=fighter(cPick),diff=$('difficulty').value;let base=kind==='kick'?12:kind==='punch'?9:kind==='grab'?14:0; if(kind==='super'){if(pMeter<100)return;showSuper(p);pMeter=0;cHp=Math.max(0,cHp-(p.power+18));say(p.name+' unleashed '+p.super+'!');}else{let d=base+Math.floor(Math.random()*5);cHp=Math.max(0,cHp-d);pMeter=Math.min(100,pMeter+Math.ceil(d*.75));say(p.name+' used '+(kind==='grab'?p.grab:kind)+' for '+d+' fun damage!');}
+ if(cHp<=0){update();win();return}
+ let chance=diff==='Easy'?.45:diff==='Medium'?.7:.9;
+ if(Math.random()<chance){let action=['kick','punch','grab'][Math.floor(Math.random()*3)],d=(action==='grab'?13:action==='kick'?11:8)+Math.floor(Math.random()*5);pHp=Math.max(0,pHp-d);cMeter=Math.min(100,cMeter+Math.ceil(d*.65));say($('log').textContent+' CPU countered with '+action+'! You took '+d+' damage.');}
+ else say($('log').textContent+' CPU missed its turn!');
+ update();if(pHp<=0){ended=true;say('CPU wins this round. Try another match!');}
+}
+function showSuper(f){$('cutAvatar').textContent=f.emoji;$('cutTitle').textContent=f.super+'!';$('cutLine').textContent=f.line;$('cutscene').classList.remove('hidden')}
+function closeCutscene(){$('cutscene').classList.add('hidden')}
+function win(){ended=true;keys++;coins+=20;say('Victory! You earned 1 key and 20 coins. 🗝️');update();$('keys').textContent=keys;$('coins').textContent=coins}
+function openChest(){if(keys<10){say('You need '+(10-keys)+' more key(s) to open a chest.');return}keys-=10;let reward=50+Math.floor(Math.random()*101);coins+=reward;$('keys').textContent=keys;$('coins').textContent=coins;say('Chest opened! You found '+reward+' coins!')}
+function upgrade(){if(coins<100){say('You need '+(100-coins)+' more coins for an upgrade.');return}coins-=100;upgradeLevel++;$('coins').textContent=coins;say('Upgrade purchased! Your next fighter starts with +5 health.')}
+function backToSelect(){$('gameScreen').classList.add('hidden');$('selectScreen').classList.remove('hidden')}
+renderPicks();
+</script>
+</body></html>
